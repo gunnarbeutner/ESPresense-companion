@@ -17,6 +17,7 @@ export interface Node {
 	name: string;
 	point: number[];
 	floors: string[];
+	maxDistance: number;
 }
 
 export interface Device {

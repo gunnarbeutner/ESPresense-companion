@@ -19,6 +19,8 @@ public class Node
     public double Y { get; private set; }
     public double Z { get; private set; }
 
+    public double MaxDistance { get; private set; }
+
     [Ignore][JsonConverter(typeof(Point3DConverter))]
     public Point3D Location
     {
@@ -38,6 +40,7 @@ public class Node
         Id = node.GetId();
         Floors = floors.ToArray();
         Location = new Point3D(node?.Point?[0] ?? 0, node?.Point?[1] ?? 0, node?.Point?[2] ?? 0);
+        MaxDistance = node?.MaxDistance ?? 25;
     }
 
     public Floor[]? Floors { get; private set; }

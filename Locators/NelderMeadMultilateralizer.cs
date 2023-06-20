@@ -36,7 +36,7 @@ public class NelderMeadMultilateralizer : ILocate
 
         var confidence = scenario.Confidence;
 
-        var nodes = _device.Nodes.Values.Where(a => a.Current && (a.Node?.Floors?.Contains(_floor) ?? false)).OrderBy(a => a.Distance).ToArray();
+        var nodes = _device.Nodes.Values.Where(a => a.Current && (a.Node?.Floors?.Contains(_floor) ?? false) && a.Distance < a.Node?.MaxDistance).OrderBy(a => a.Distance).ToArray();
         var pos = nodes.Select(a => a.Node!.Location).ToArray();
 
         scenario.Minimum = nodes.Min(a => (double?)a.Distance);

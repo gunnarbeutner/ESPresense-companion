@@ -150,6 +150,9 @@ namespace ESPresense.Models
         [YamlMember(Alias = "stationary")]
         public bool Stationary { get; set; } = true;
 
+       [YamlMember(Alias = "max_distance")]
+       public double MaxDistance { get; set; } = 25.0;
+
         public string GetId() => Id ?? Name?.ToSnakeCase()?.ToLower() ?? "none";
     }
 }
