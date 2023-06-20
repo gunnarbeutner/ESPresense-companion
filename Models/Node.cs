@@ -27,6 +27,8 @@ public class Node
     public bool HasLocation => X.HasValue && Y.HasValue && Z.HasValue;
     public bool Stationary { get; private set; }
 
+    public double MaxDistance { get; private set; }
+
     [Ignore][JsonConverter(typeof(Point3DConverter))]
     public Point3D Location
     {
@@ -48,6 +50,7 @@ public class Node
         double[]? point = cn.Point?.EnsureLength(3);
         Location = new Point3D(point?[0] ?? 0, point?[1] ?? 0, point?[2] ?? 0);
         Stationary = cn.Stationary;
+        MaxDistance = cn?.MaxDistance ?? 25;
     }
 
     public Floor[]? Floors { get; private set; }
