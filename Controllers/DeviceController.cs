@@ -24,9 +24,9 @@ namespace ESPresense.Controllers
         {
             var deviceSettings = _deviceSettingsStore.Get(id);
             var details = new List<KeyValuePair<string, string>>();
-            if (deviceSettings?.Id != null && _state.Devices.TryGetValue(deviceSettings.Id, out var device))
+            if (deviceSettings?.Alias != null && _state.Devices.TryGetValue(deviceSettings.Alias, out var device))
                 details.AddRange(device.GetDetails());
-            return new DeviceSettingsDetails(deviceSettings ?? new DeviceSettings { Id = id, OriginalId = id }, details);
+            return new DeviceSettingsDetails(deviceSettings ?? new DeviceSettings { Id = id, Alias = id }, details);
         }
 
         [HttpPut("{id}")]

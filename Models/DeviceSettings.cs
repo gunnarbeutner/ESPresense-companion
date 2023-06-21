@@ -11,10 +11,10 @@ public class DeviceSettings
     [StringLength(64)]
     public string? Id { get; set; }
 
-    [JsonPropertyName("originalId")]
-    [JsonProperty("originalId")]
+    [JsonPropertyName("alias")]
+    [JsonProperty("alias")]
     [StringLength(64)]
-    public string? OriginalId { get; set; }
+    public string? Alias { get; set; }
 
     [JsonPropertyName("name")]
     [JsonProperty("name")]

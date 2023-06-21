@@ -12,6 +12,6 @@ export async function load({ fetch, params }) {
       console.log(e);
       const t: ToastSettings = { message: e, classes: 'error' };
       toastStore.trigger(t);
-      return { settings: { "originalId": params.id, "id": null, "name": null, "rssi@1m": null } };
+      return { settings: { "id": params.id, "alias": null, "name": null, "rssi@1m": null } };
     });
 }

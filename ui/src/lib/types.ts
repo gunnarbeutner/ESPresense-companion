@@ -42,8 +42,8 @@ export interface Config {
 }
 
 export type DeviceSetting = {
-  originalId: string;
-  id: string | null;
+  id: string;
+  alias: string | null;
   name: string | null;
   "rssi@1m": number | null;
  };

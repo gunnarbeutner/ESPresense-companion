@@ -11,7 +11,7 @@
 
 	function save() {
 		if (settings) {
-			fetch(`${base}/api/device/${settings.originalId}`, {
+			fetch(`${base}/api/device/${settings.id}`, {
 				method: 'PUT',
 				headers: {
 					'Content-Type': 'application/json'
@@ -40,11 +40,11 @@
 				<form class="border border-surface-500 p-4 space-y-4">
 					<label class="label">
 						<span>ID</span>
-						<input class="input" type="text" disabled bind:value={settings.originalId} />
+						<input class="input" type="text" disabled bind:value={settings.id} />
 					</label>
 					<label>
 						<span>Alias</span>
-						<input class="input" type="text" bind:value={settings.id} />
+						<input class="input" type="text" bind:value={settings.alias} />
 					</label>
 					<label>
 						<span>Name</span>

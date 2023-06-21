@@ -31,7 +31,7 @@ namespace ESPresense.Services
 
         public async Task Set(string id, DeviceSettings ds)
         {
-            ds.OriginalId = null;
+            ds.Id = null;
             await _mc.EnqueueAsync($"espresense/settings/{id}/config", JsonConvert.SerializeObject(ds, SerializerSettings.NullIgnore), MqttQualityOfServiceLevel.AtMostOnce, true);
         }
 
@@ -47,9 +47,9 @@ namespace ESPresense.Services
                 {
                     var ds = JsonConvert.DeserializeObject<DeviceSettings>(arg.ApplicationMessage.ConvertPayloadToString() ?? "");
                     if (ds == null) return Task.CompletedTask;
-                    ds.OriginalId = parts[2];
+                    ds.Id = parts[2];
                     _storeById.AddOrUpdate(parts[2], _ => ds, (_, _) => ds);
-                    if (ds.Id != null) _storeByAlias.AddOrUpdate(ds.Id, _ => ds, (_, _) => ds);
+                    if (ds.Alias != null) _storeByAlias.AddOrUpdate(ds.Alias, _ => ds, (_, _) => ds);
                 }
                 return Task.CompletedTask;
             };
