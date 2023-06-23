@@ -6,8 +6,9 @@ RUN curl -fsSL https://deb.nodesource.com/setup_19.x | bash - && apt-get install
 
 WORKDIR /App
 
-COPY . ./
+COPY *.sln *.csproj .
 RUN dotnet restore
+COPY . ./
 
 RUN echo "I am running on ${BUILDPLATFORM}"
 RUN echo "building for ${TARGETPLATFORM}"
