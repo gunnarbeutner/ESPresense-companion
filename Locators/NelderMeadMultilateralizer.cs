@@ -36,82 +36,104 @@ public class NelderMeadMultilateralizer : ILocate
 
         var confidence = scenario.Confidence;
 
-        var nodes = _device.Nodes.Values.Where(a => a.Current && (a.Node?.Floors?.Contains(_floor) ?? false) && a.Distance < a.Node?.MaxDistance).OrderBy(a => a.Distance).ToArray();
-        var pos = nodes.Select(a => a.Node!.Location).ToArray();
+        var centroid = Point3D.Centroid(new Point3D[] {
+                new Point3D(_floor.Bounds[0].X, _floor.Bounds[0].Y, _floor.Bounds[0].Z),
+                new Point3D(_floor.Bounds[1].X, _floor.Bounds[1].Y, _floor.Bounds[1].Z)
+        });
 
-        scenario.Minimum = nodes.Min(a => (double?)a.Distance);
-        scenario.LastHit = nodes.Max(a => a.LastHit);
-        scenario.Fixes = pos.Length;
+        Console.WriteLine("centroid: {0}", centroid);
 
-        if (pos.Length <= 1)
+        var allNodes = _device.Nodes.Values.Where(a => a.Current && (a.Node?.Floors?.Contains(_floor) ?? false) && a.Distance < a.Node?.MaxDistance).OrderByDescending(a => centroid.DistanceTo(a.Node!.Location));
+        string[] names = { "Living Room TV", "Kitchen", "Office", "Bedroom" };
+        var nodes = allNodes.Where(dn => names.Contains(dn.Node!.Name)).ToList();
+        var initialNodes = nodes.Count;
+        //var nodes = allNodes.Take(4).ToList();
+
+        while (nodes.Count < Math.Min(10, allNodes.Count()))
         {
-            scenario.Room = null;
-            scenario.Confidence = 0;
-            scenario.Error = null;
-            scenario.Floor = null;
-            return false;
-        }
+            var pos = nodes.Select(a => a.Node!.Location).ToArray();
 
-        scenario.Floor = _floor;
+            scenario.Minimum = nodes.Min(a => (double?)a.Distance);
+            scenario.LastHit = nodes.Max(a => a.LastHit);
+            scenario.Fixes = pos.Length;
 
-        var guess = confidence < 5
-            ? Point3D.MidPoint(pos[0], pos[1])
-            : scenario.Location;
-        try
-        {
-            if (pos.Length < 3 || _floor.Bounds == null)
+            if (pos.Length <= 1)
             {
+                scenario.Room = null;
+                scenario.Confidence = 0;
+                scenario.Error = null;
+                scenario.Floor = null;
+                return false;
+            }
+
+            scenario.Floor = _floor;
+
+            var guess = confidence < 5
+                ? Point3D.MidPoint(pos[0], pos[1])
+                : scenario.Location;
+            try
+            {
+                if (pos.Length < 3 || _floor.Bounds == null)
+                {
+                    confidence = 1;
+                    scenario.Location = guess;
+                    break;
+                }
+                else
+                {
+                    var lowerBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[0].X, _floor.Bounds[0].Y, _floor.Bounds[0].Z });
+                    var upperBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[1].X, _floor.Bounds[1].Y, _floor.Bounds[1].Z });
+                    var obj = ObjectiveFunction.Value(
+                        x =>
+                        {
+                            if (OutOfBounds(x, lowerBound, upperBound)) return double.PositiveInfinity;
+                            return Math.Pow(5 * (1 - x[3]), 2) + nodes
+                                .Select((dn, i) => new { err = Error(x, dn), weight = _state?.Weighting?.Get(i, nodes.Count) ?? 1.0 })
+                                .Average(a => a.weight * Math.Pow(a.err, 2));
+                        });
+
+                    var initialGuess = Vector<double>.Build.DenseOfArray(new[]
+                    {
+                        Math.Max(_floor.Bounds[0].X, Math.Min(_floor.Bounds[1].X, guess.X)),
+                        Math.Max(_floor.Bounds[0].Y, Math.Min(_floor.Bounds[1].Y, guess.Y)),
+                        Math.Max(_floor.Bounds[0].Z, Math.Min(_floor.Bounds[1].Z, guess.Z)),
+                        scenario.Scale ?? 1.0
+                    });
+                    var solver = new NelderMeadSimplex(1e-7, 10000);
+                    var result = solver.FindMinimum(obj, initialGuess);
+                    scenario.Location = new Point3D(result.MinimizingPoint[0], result.MinimizingPoint[1], result.MinimizingPoint[2]);
+                    scenario.Scale = result.MinimizingPoint[3];
+                    scenario.Fixes = pos.Length;
+                    scenario.Error = result.FunctionInfoAtMinimum.Value;
+                    scenario.Iterations = result switch
+                    {
+                        MinimizationWithLineSearchResult mwl =>
+                            mwl.IterationsWithNonTrivialLineSearch + mwl.TotalLineSearchIterations,
+                        _ => result.Iterations
+                    };
+
+                    scenario.ReasonForExit = result.ReasonForExit;
+                    confidence = (int)Math.Min(100, Math.Max(10, 100.0 - (Math.Pow(scenario.Minimum ?? 1, 2) + Math.Pow(10 * (1 - (scenario.Scale ?? 1)), 2) + (scenario.Minimum + result.FunctionInfoAtMinimum.Value ?? 10.00))));
+
+                    var nextNode = allNodes
+                        .Where(dn => !nodes.Contains(dn))
+                        .OrderBy(dn => dn.Node!.Location.DistanceTo(scenario.Location))
+                        .First();
+                    nodes.Insert(nodes.Count - initialNodes, nextNode);
+                }
+            }
+            catch (MaximumIterationsException)
+            {
+                scenario.ReasonForExit = ExitCondition.ExceedIterations;
                 confidence = 1;
                 scenario.Location = guess;
             }
-            else
+            catch (Exception ex)
             {
-                var lowerBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[0].X, _floor.Bounds[0].Y, _floor.Bounds[0].Z });
-                var upperBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[1].X, _floor.Bounds[1].Y, _floor.Bounds[1].Z });
-                var obj = ObjectiveFunction.Value(
-                    x =>
-                    {
-                        if (OutOfBounds(x, lowerBound, upperBound)) return double.PositiveInfinity;
-                        return Math.Pow(5 * (1 - x[3]), 2) + nodes
-                            .Select((dn, i) => new { err = Error(x, dn), weight = _state?.Weighting?.Get(i, nodes.Length) ?? 1.0 })
-                            .Average(a => a.weight * Math.Pow(a.err, 2));
-                    });
-
-                var initialGuess = Vector<double>.Build.DenseOfArray(new[]
-                {
-                    Math.Max(_floor.Bounds[0].X, Math.Min(_floor.Bounds[1].X, guess.X)),
-                    Math.Max(_floor.Bounds[0].Y, Math.Min(_floor.Bounds[1].Y, guess.Y)),
-                    Math.Max(_floor.Bounds[0].Z, Math.Min(_floor.Bounds[1].Z, guess.Z)),
-                    scenario.Scale ?? 1.0
-                });
-                var solver = new NelderMeadSimplex(1e-7, 10000);
-                var result = solver.FindMinimum(obj, initialGuess);
-                scenario.Location = new Point3D(result.MinimizingPoint[0], result.MinimizingPoint[1], result.MinimizingPoint[2]);
-                scenario.Scale = result.MinimizingPoint[3];
-                scenario.Fixes = pos.Length;
-                scenario.Error = result.FunctionInfoAtMinimum.Value;
-                scenario.Iterations = result switch
-                {
-                    MinimizationWithLineSearchResult mwl =>
-                        mwl.IterationsWithNonTrivialLineSearch + mwl.TotalLineSearchIterations,
-                    _ => result.Iterations
-                };
-
-                scenario.ReasonForExit = result.ReasonForExit;
-                confidence = (int)Math.Min(100, Math.Max(10, 100.0 - (Math.Pow(scenario.Minimum ?? 1, 2) + Math.Pow(10 * (1 - (scenario.Scale ?? 1)), 2) + (scenario.Minimum + result.FunctionInfoAtMinimum.Value ?? 10.00))));
+                confidence = 0;
+                scenario.Location = new Point3D();
+                Log.Error("Error finding location for {0}: {1}", _device, ex.Message);
             }
-        }
-        catch (MaximumIterationsException)
-        {
-            scenario.ReasonForExit = ExitCondition.ExceedIterations;
-            confidence = 1;
-            scenario.Location = guess;
-        }
-        catch (Exception ex)
-        {
-            confidence = 0;
-            scenario.Location = new Point3D();
-            Log.Error("Error finding location for {0}: {1}", _device, ex.Message);
         }
 
         scenario.Confidence = confidence;
