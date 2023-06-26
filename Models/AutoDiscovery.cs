@@ -1,5 +1,6 @@
 ﻿using ESPresense.Utils;
 using MQTTnet.Extensions.ManagedClient;
+using MQTTnet.Protocol;
 using Newtonsoft.Json;
 using TextExtensions;
 
@@ -41,7 +42,7 @@ namespace ESPresense.Models
             if (_sent) return;
             _sent = true;
 
-            await mc.EnqueueAsync($"homeassistant/{_component}/{_dev.Id.ToSnakeCase()}/config", JsonConvert.SerializeObject(this, SerializerSettings.NullIgnore), retain: true);
+            await mc.EnqueueAsync($"homeassistant/{_component}/{_dev.Id.ToSnakeCase()}/config", JsonConvert.SerializeObject(this, SerializerSettings.NullIgnore), MqttQualityOfServiceLevel.AtLeastOnce, true);
         }
     }
 
