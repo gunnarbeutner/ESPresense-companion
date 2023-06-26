@@ -10,6 +10,7 @@
 	import type { Device } from '$lib/types';
 
 	import Rooms from './Rooms.svelte';
+	import Absorbers from './Absorbers.svelte';
 	import Devices from './Devices.svelte';
 	import Nodes from './Nodes.svelte';
 	import AxisX from './AxisX.svelte';
@@ -44,6 +45,7 @@
 			<AxisX {transform} />
 			<AxisY {transform} />
 			<Rooms {transform} {floorId} />
+			<Absorbers {transform} {floorId} />
 			<Nodes {transform} {floorId} radarId={$hovered?.id ?? device?.id} />
       <Devices {transform} { floorId } {deviceId} on:selected on:hovered={ d => $hovered = d.detail } />
 		</Svg>
