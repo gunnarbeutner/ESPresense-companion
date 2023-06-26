@@ -32,6 +32,8 @@ namespace ESPresense.Models
         public ConfigWeighting Weighting { get; set; } = new();
 
         [YamlMember(Alias = "optimization")] public ConfigOptimization Optimization { get; set; } = new();
+
+	[YamlMember(Alias = "wall_absorber_factor")] public double WallAbsorberFactor { get; set; } = 1.2;
     }
 
     public class ConfigOptimization
@@ -112,6 +114,9 @@ namespace ESPresense.Models
         [YamlMember(Alias = "rooms")]
         public ConfigRoom[]? Rooms { get; set; }
 
+        [YamlMember(Alias = "absorbers")]
+        public ConfigAbsorber[]? Absorbers { get; set; }
+
         public string GetId() => Id ?? Name?.ToSnakeCase()?.ToLower() ?? "none";
     }
 
@@ -125,6 +130,23 @@ namespace ESPresense.Models
 
         [YamlMember(Alias = "points")]
         public double[][]? Points { get; set; }
+
+        public string GetId() => Id ?? Name?.ToSnakeCase()?.ToLower() ?? "none";
+    }
+
+    public class ConfigAbsorber
+    {
+        [YamlMember(Alias = "id")]
+        public string? Id { get; set; }
+
+        [YamlMember(Alias = "name")]
+        public string? Name { get; set; }
+
+        [YamlMember(Alias = "points")]
+        public double[][]? Points { get; set; }
+
+        [YamlMember(Alias = "factor")]
+        public double? Factor { get; set; }
 
         public string GetId() => Id ?? Name?.ToSnakeCase()?.ToLower() ?? "none";
     }
