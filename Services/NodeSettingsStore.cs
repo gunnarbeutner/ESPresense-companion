@@ -2,6 +2,7 @@
 using ESPresense.Models;
 using MQTTnet;
 using MQTTnet.Extensions.ManagedClient;
+using MQTTnet.Protocol;
 
 namespace ESPresense.Services
 {
@@ -29,11 +30,11 @@ namespace ESPresense.Services
         {
             var old = Get(id);
             if (ds.Absorption != null && ds.Absorption != old.Absorption)
-                await _mc.EnqueueAsync($"espresense/rooms/{id}/absorption/set", $"{ds.Absorption:0.00}");
+                await _mc.EnqueueAsync($"espresense/rooms/{id}/absorption/set", $"{ds.Absorption:0.00}", MqttQualityOfServiceLevel.AtLeastOnce);
             if (ds.RxAdjRssi != null && ds.RxAdjRssi != old.RxAdjRssi)
-                await _mc.EnqueueAsync($"espresense/rooms/{id}/rx_adj_rssi/set", $"{ds.RxAdjRssi}");
+                await _mc.EnqueueAsync($"espresense/rooms/{id}/rx_adj_rssi/set", $"{ds.RxAdjRssi}", MqttQualityOfServiceLevel.AtLeastOnce);
             if (ds.TxRefRssi != null && ds.TxRefRssi != old.TxRefRssi)
-                await _mc.EnqueueAsync($"espresense/rooms/{id}/tx_ref_rssi/set", $"{ds.TxRefRssi}");
+                await _mc.EnqueueAsync($"espresense/rooms/{id}/tx_ref_rssi/set", $"{ds.TxRefRssi}", MqttQualityOfServiceLevel.AtLeastOnce);
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)

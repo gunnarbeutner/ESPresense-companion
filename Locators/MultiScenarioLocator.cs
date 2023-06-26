@@ -4,6 +4,7 @@ using ESPresense.Services;
 using ESPresense.Utils;
 using MathNet.Spatial.Euclidean;
 using MQTTnet.Extensions.ManagedClient;
+using MQTTnet.Protocol;
 using Newtonsoft.Json;
 using Serilog;
 
