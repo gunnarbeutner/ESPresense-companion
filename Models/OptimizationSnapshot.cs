@@ -29,6 +29,7 @@ public class OptNode
     public string Id { get; set; }
     public string? Name { get; set; }
     public Point3D Location { get; set; }
+    public double MaxDistance { get; set; }
 }
 
 public class Measure

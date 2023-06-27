@@ -57,7 +57,7 @@ namespace ESPresense.Controllers
             {
                 var txNs = _nsd.Get(txId);
                 var txM = c.Matrix.GetOrAdd(tx.Name ?? txId);
-                foreach (var (rxId, rx) in tx.RxNodes.Where(a => a.Value.Current).OrderBy(a => a.Value.Rx?.Name))
+                foreach (var (rxId, rx) in tx.RxNodes.Where(a => a.Value.Current && a.Value.Distance < a.Value.Rx.MaxDistance).OrderBy(a => a.Value.Rx?.Name))
                 {
                     var rxNs = _nsd.Get(rxId);
                     var rxM = txM.GetOrAdd(rx.Rx?.Name ?? rxId);
