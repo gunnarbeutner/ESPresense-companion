@@ -78,6 +78,11 @@ public class Device
         foreach (var dn in deviceNodes)
             yield return new KeyValuePair<string, string>($"{dn.Node?.Name} Distance", $"{dn.Distance}");
         foreach (var dn in deviceNodes)
+        {
+            var factor = dn.Node!.Location.DistanceTo(Location!.Value) / dn.Node!.Floors[0].DistanceWithAbsorbers(dn.Node!.Location, Location!.Value);
+            yield return new KeyValuePair<string, string>($"{dn.Node?.Name} Absorber Factor", $"{factor}");
+        }
+        foreach (var dn in deviceNodes)
             yield return new KeyValuePair<string, string>($"{dn.Node?.Name} Hits", $"{dn.Hits}");
         foreach (var dn in deviceNodes)
             yield return new KeyValuePair<string, string>($"{dn.Node?.Name} Last Hit", $"{dn.LastHit?.ToLocalTime():s}");

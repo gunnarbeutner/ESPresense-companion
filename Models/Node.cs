@@ -1,7 +1,9 @@
 ﻿using System.Collections.Concurrent;
 using System.Text.Json.Serialization;
 using ESPresense.Converters;
+using ESPresense.Extensions;
 using MathNet.Spatial.Euclidean;
+using MathNet.Spatial.Units;
 using SQLite;
 using ESPresense.Utils;
 
@@ -98,6 +100,122 @@ public class Floor
         if (Bounds == null) return false;
         return z >= Bounds[0].Z && z <= Bounds[1].Z;
     }
+
+    record class EdgeInfo(object Object, double Factor, LineSegment2D Edge)
+    {
+        public bool Visited { get; private set; } = false;
+
+        public void Visit()
+        {
+            Visited = true;
+        }
+    }
+
+    readonly record struct HitInfo(object Object, double Factor);
+
+	public double DistanceWithAbsorbers(Point3D start, Point3D end)
+	{
+        //Console.WriteLine("------------");
+        //Console.WriteLine("Trace from {0} to {1}", start, end);
+        //Console.WriteLine("Plain distance: {0}", start.DistanceTo(end));
+
+		var stepSize = 0.01;
+		var epsilon = start.VectorTo(end).Normalize().ScaleBy(stepSize);
+
+        var edgesAbsorbers = Absorbers.Values.SelectMany(a => a.Polygon?.Edges, (a, e) => new EdgeInfo(a, a.Factor ?? Config.WallAbsorberFactor, e));
+        var edgesRooms = Rooms.Values.SelectMany(a => a.Polygon?.Edges, (a, e) => new EdgeInfo(a, 1.0d, e));
+        var edges = edgesAbsorbers.Concat(edgesRooms).ToArray();
+
+        var stack = new Stack<HitInfo>();
+
+        var room = Rooms.Values.Where(a => a.Polygon?.EnclosesPoint(start.ToPoint2D()) ?? false).FirstOrDefault();
+        if (room != null)
+        {
+            //Console.WriteLine("starting in room {0}", room);
+            stack.Push(new HitInfo(room, 1.0d));
+        }
+
+        var absorber = Absorbers.Values.Where(a => a.Polygon?.EnclosesPoint(start.ToPoint2D()) ?? false).FirstOrDefault();
+        if (absorber != null)
+        {
+            //Console.WriteLine("starting in absorber {0}", absorber);
+            stack.Push(new HitInfo(absorber, absorber.Factor ?? Config.WallAbsorberFactor));
+        }
+
+        Point2D? LineIntersection(LineSegment2D line, LineSegment2D other) => line.TryIntersect(other, out var intersection, Angle.FromRadians(0.001)) ? intersection : null;
+        Point3D MakePoint3D(Point2D point, int Z) => new Point3D(point.X, point.Y, Z);
+
+		double distance = 0;
+		var current = start;
+		bool last = false;
+		do
+		{
+            var line2d = new LineSegment2D((current).ToPoint2D(), end.ToPoint2D());
+            var line3d = new LineSegment3D(current, end);
+            var hits = edges
+                .Where(e => !e.Visited)
+                .Select(e => new { info = e, intersection = LineIntersection(line2d, e.Edge) })
+                .Where(h => h.intersection.HasValue)
+                .OrderBy(h => current.ToPoint2D().DistanceTo(h.intersection.Value))
+                .Select(h => new {
+                    info = h.info,
+                    intersection = Plane.FromPoints(
+                        MakePoint3D(h.info.Edge.StartPoint, 0),
+                        MakePoint3D(h.info.Edge.EndPoint, 0),
+                        MakePoint3D(h.intersection.Value, 1)
+                    ).IntersectionWith(line3d)
+                })
+                .Take(1)
+                .ToArray();
+			Point3D next;
+            double factor;
+            if (!hits.Any())
+            {
+                //Console.WriteLine("{0} -> {1}, no hit", current, end);
+                next = end;
+                last = true;
+                if (stack.TryPeek(out var hitInfo))
+                {
+                    //Console.WriteLine("was previously in: {0}", hitInfo);
+                    factor = hitInfo.Factor;
+                }
+                else
+                    factor = Config.WallAbsorberFactor;
+            }
+            else
+            {
+                var hit = hits.First();
+                //Console.WriteLine("{0} -> {1}, hit: {2}", current, end, hit);
+                hit.info.Visit();
+                next = hit.intersection.Value;
+                bool entered = true;
+                if (stack.TryPeek(out var hitInfo))
+                {
+                    if (hitInfo.Object == hit.info.Object)
+                    {
+                        entered = false;
+                        stack.Pop();
+                    }
+                    factor = hitInfo.Factor;
+                    //Console.WriteLine("left: {0}", hitInfo);
+                }
+                else
+                    factor = Config.WallAbsorberFactor;
+                if (entered)
+                {
+                    //Console.WriteLine("entered {0}", hit.info.Object);
+                    stack.Push(new HitInfo(hit.info.Object, hit.info.Factor));
+                }
+            }
+            //Console.WriteLine("current: {0}, next: {1}", current, next);
+			distance += (factor - 1.0d) * current.DistanceTo(next);
+			current = next;
+		} while (!last && current != end);
+        //Console.WriteLine("Distance adjustment: {0}", distance);
+        //Console.WriteLine("Distance: {0}", distance + start.DistanceTo(end));
+        //Console.WriteLine("^^^^^^^^");
+		return distance + start.DistanceTo(end);
+	}
 }
 
 public class Room
