@@ -127,7 +127,7 @@ internal class MultiScenarioLocator : BackgroundService
             if (DateTime.UtcNow - telemetryLastSent > TimeSpan.FromSeconds(30))
             {
                 telemetryLastSent = DateTime.UtcNow;
-                await mc.EnqueueAsync("espresense/companion/telemetry", JsonConvert.SerializeObject(_telemetry, SerializerSettings.NullIgnore));
+                await mc.EnqueueAsync("espresense/companion/telemetry", JsonConvert.SerializeObject(_telemetry, SerializerSettings.NullIgnore), MqttQualityOfServiceLevel.AtLeastOnce, true);
             }
 
             var todo = _dirty;
@@ -144,6 +144,7 @@ internal class MultiScenarioLocator : BackgroundService
             {
                 device.LastCalculated = now;
                 var moved = device.Scenarios.AsParallel().Count(s => s.Locate());
+                moved = 0;
                 var bs = device.Scenarios.Select((scenario, i) => new { scenario, i }).Where(a => a.scenario.Current).OrderByDescending(a => a.scenario.Confidence).ThenBy(a => a.i).FirstOrDefault()?.scenario;
                 if (device.BestScenario == null || bs == null || bs.Confidence - device.BestScenario.Confidence > ConfidenceThreshold)
                     device.BestScenario = bs;
@@ -154,7 +155,7 @@ internal class MultiScenarioLocator : BackgroundService
                 if (state != device.ReportedState)
                 {
                     moved += 1;
-                    await mc.EnqueueAsync($"espresense/companion/{device.Id}", state);
+                    await mc.EnqueueAsync($"espresense/companion/{device.Id}", state, MqttQualityOfServiceLevel.AtLeastOnce, true);
                     device.ReportedState = state;
                 }
 
@@ -174,7 +175,8 @@ internal class MultiScenarioLocator : BackgroundService
                                 confidence = bs?.Confidence,
                                 fixes = bs?.Fixes,
                                 best_scenario = bs?.Name
-                            }, SerializerSettings.NullIgnore)
+                            }, SerializerSettings.NullIgnore),
+                            MqttQualityOfServiceLevel.AtLeastOnce, true
                         );
                     else
                         await mc.EnqueueAsync($"espresense/companion/{device.Id}/attributes",
@@ -190,7 +192,8 @@ internal class MultiScenarioLocator : BackgroundService
                                 confidence = bs?.Confidence,
                                 fixes = bs?.Fixes,
                                 best_scenario = bs?.Name
-                            }, SerializerSettings.NullIgnore)
+                            }, SerializerSettings.NullIgnore),
+                            MqttQualityOfServiceLevel.AtLeastOnce, true
                         );
 
                     foreach (var ds in device.Scenarios)
