@@ -113,7 +113,7 @@ public class Floor
 
     readonly record struct HitInfo(object Object, double Factor);
 
-	public double DistanceWithAbsorbers(Point3D start, Point3D end)
+	public double AbsorberDistanceAdjustment(Point3D start, Point3D end)
 	{
         //Console.WriteLine("------------");
         //Console.WriteLine("Trace from {0} to {1}", start, end);
@@ -211,10 +211,11 @@ public class Floor
 			distance += (factor - 1.0d) * current.DistanceTo(next);
 			current = next;
 		} while (!last && current != end);
-        //Console.WriteLine("Distance adjustment: {0}", distance);
+        //if (distance != 0)
+        //    Console.WriteLine("{0} -> {1} distance adjustment: {1}", start, end, distance);
         //Console.WriteLine("Distance: {0}", distance + start.DistanceTo(end));
         //Console.WriteLine("^^^^^^^^");
-		return distance + start.DistanceTo(end);
+		return distance;
 	}
 }
 

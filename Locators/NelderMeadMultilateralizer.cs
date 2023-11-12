@@ -22,7 +22,19 @@ public class NelderMeadMultilateralizer : ILocate
 
     public bool Locate(Scenario scenario)
     {
-        double Error(IList<double> x, DeviceNode dn) => new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location) * x[3] - dn.Distance;
+        //double CheapDistanceWithAbsorbers(Point3D start, Point3D end, double? wallAbsorberFactorMaybe = null)
+        //{
+        //    var startNode = _state.Nodes.Values.OrderBy(n => n.Location.DistanceTo(start)).First();
+        //    var endNode = _state.Nodes.Values.OrderBy(n => n.Location.DistanceTo(end)).First();
+        //    startNode.RxNodes.TryGetValue(endNode.Id, out var rxNode);
+        //    var factor = rxNode != null ? rxNode.Distance / rxNode.Expected : 1.0;
+        //    return start.DistanceTo(end) * factor;
+        //}
+
+        //double Error(IList<double> x, DeviceNode dn) => new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location) * x[3] - dn.Distance;
+        //double Error(IList<double> x, DeviceNode dn) => Math.Pow(new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location), 2) / _floor.DistanceWithAbsorbers(new Point3D(x[0], x[1], x[2]), dn.Node!.Location) * x[3] - dn.Distance;
+        //double Error(IList<double> x, DeviceNode dn) => _floor.DistanceWithAbsorbers(new Point3D(x[0], x[1], x[2]), dn.Node!.Location) * x[3] - dn.Distance;
+        double Error(IList<double> x, DeviceNode dn) => new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location) / x[3] - dn.Distance - _floor.AbsorberDistanceAdjustment(new Point3D(x[0], x[1], x[2]), dn.Node!.Location);
 
         var confidence = scenario.Confidence;
 
@@ -66,6 +78,11 @@ public class NelderMeadMultilateralizer : ILocate
                             .PointwiseMaximum(0)
                             .L2Norm();
                         return (distanceFromBoundingBox > 0 ? Math.Pow(5, 1 + distanceFromBoundingBox) : 0) + Math.Pow(5 * (1 - x[3]), 2) + nodes
+                            //.OrderBy(dn => {
+                            //        //Console.WriteLine("device: {0}, node: {1}", _device.Id, dn.Node.Id);
+                            //        return dn.Distance - _floor.AbsorberDistanceAdjustment(new Point3D(x[0], x[1], x[2]), dn.Node!.Location);
+                            //        })
+                            //.Select((dn, i) => new { err = Error(x, dn), weight = dn.Node!.Location.DistanceTo(new Point3D(x[0], x[1], x[2])) / _floor.DistanceWithAbsorbers(dn.Node!.Location, new Point3D(x[0], x[1], x[2])) * _state?.Weighting?.Get(i, nodes.Length) ?? 1.0 })
                             .Select((dn, i) => new { err = Error(x, dn), weight = _state?.Weighting?.Get(i, nodes.Length) ?? 1.0 })
                             .Average(a => a.weight * Math.Pow(a.err, 2));
                     });
