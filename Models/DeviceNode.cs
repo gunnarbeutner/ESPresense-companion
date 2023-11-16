@@ -8,13 +8,13 @@ public class DeviceNode
     public Device? Device { get; set; }
     public Node? Node { get; set; }
 
-    public double Distance { get; set; }
+    public double[] Distances { get; set; }
     public double Rssi { get; set; }
 
     public DateTime? LastHit { get; set; }
     public int Hits { get; set; }
 
-    public double LastDistance { get; set; }
+    public double[] LastDistances { get; set; }
 
     public bool Current => DateTime.UtcNow - LastHit < TimeSpan.FromSeconds(Node?.Config?.Timeout ?? 30);
     public double RefRssi { get; set; }
@@ -27,6 +27,7 @@ public class DeviceNode
         {
             var reader = new Utf8JsonReader(payload);
             string? prop = null;
+            List<double>? nums = null;
             while (reader.Read())
                 switch (reader.TokenType)
                 {
@@ -42,7 +43,7 @@ public class DeviceNode
                         switch (prop)
                         {
                             case "distance":
-                                moved |= NewDistance(reader.GetDouble());
+                                nums.Add(reader.GetDouble());
                                 break;
                             case "rssi":
                                 Rssi = reader.GetDouble();
@@ -52,6 +53,13 @@ public class DeviceNode
                                 break;
                         }
 
+                        break;
+                    case JsonTokenType.StartArray:
+                        nums = new List<double>();
+                        break;
+                    case JsonTokenType.EndArray:
+                        moved |= NewDistance(nums!.ToArray());
+                        nums = null;
                         break;
                     default:
                         reader.Skip();
@@ -75,11 +83,17 @@ public class DeviceNode
         Device.Check = true;
     }
 
-    private bool NewDistance(double d)
+    private bool NewDistance(double[] distances)
     {
-        var moved = Math.Abs(LastDistance - d) > 0.25;
-        if (moved) LastDistance = d;
-        Distance = d;
+        bool moved = false;
+        if (LastDistances == null) LastDistances = new double[distances.Length];
+        for (int i = 0; i < 8; i++) {
+            if (Math.Abs(LastDistances[i] - distances[i]) > 0.25) {
+                LastDistance = distance;
+                moved = true;
+            }
+        }
+        Distances = nums;
         LastHit = DateTime.UtcNow;
         Hits++;
         return moved;
