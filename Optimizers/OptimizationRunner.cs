@@ -29,7 +29,7 @@ internal class OptimizationRunner : BackgroundService
             while (!stoppingToken.IsCancellationRequested)
             {
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
-                best = new OptimizationResults().Evaluate(_state.OptimizationSnaphots, _nsd);
+                best = new OptimizationResults().Evaluate(_state, _state.OptimizationSnaphots, _nsd);
             }
         }, stoppingToken);
 
@@ -53,7 +53,7 @@ internal class OptimizationRunner : BackgroundService
                 await Task.Delay(TimeSpan.FromSeconds(optimization?.IntervalSecs ?? 60), stoppingToken);
             }
 
-            best = new OptimizationResults().Evaluate(_state.OptimizationSnaphots, _nsd);
+            best = new OptimizationResults().Evaluate(_state, _state.OptimizationSnaphots, _nsd);
 
             run = 0;
             while (optimization is { Enabled: true })
@@ -63,7 +63,7 @@ internal class OptimizationRunner : BackgroundService
                 foreach (var optimizer in _optimizers)
                 {
                     var results = optimizer.Optimize(os);
-                    var d = results.Evaluate(_state.OptimizationSnaphots, _nsd);
+                    var d = results.Evaluate(_state, _state.OptimizationSnaphots, _nsd);
                     if (d >= best || double.IsNaN(d) || double.IsInfinity(d))
                     {
                         Log.Information("Optimizer {0,-24} found worse  results, rms {1:0.000}>{2:0.000}", optimizer.Name, d, best);
@@ -75,8 +75,11 @@ internal class OptimizationRunner : BackgroundService
                         Log.Information("Optimizer set {0,-20} to Absorption: {1:0.00} RxAdj: {2:00} Error: {3}", id, result.Absorption, result.RxAdjRssi, result.Error);
                         var a = _nsd.Get(id);
                         if (optimization == null) continue;
-                        if (result.Absorption != null && result.Absorption > optimization.AbsorptionMin && result.Absorption < optimization.AbsorptionMax) a.Absorption = result.Absorption;
-                        if (result.RxAdjRssi != null && result.RxAdjRssi > optimization.RxAdjRssiMin && result.RxAdjRssi < optimization.RxAdjRssiMax) a.RxAdjRssi = result.RxAdjRssi == null ? 0 : (int?)Math.Round(result.RxAdjRssi.Value);
+                        _state.Nodes.TryGetValue(id, out var node);
+                        if (result.Absorption != null) node.SectorAbsorption = result.Absorption;
+                        //if (result.Absorption != null && result.Absorption > optimization.AbsorptionMin && result.Absorption < optimization.AbsorptionMax) a.Absorption = result.Absorption;
+                        if (result.RxAdjRssi != null) node.SectorRxAdjRssi = result.RxAdjRssi;
+                        //if (result.RxAdjRssi != null && result.RxAdjRssi > optimization.RxAdjRssiMin && result.RxAdjRssi < optimization.RxAdjRssiMax) a.RxAdjRssi = result.RxAdjRssi == null ? 0 : (int?)Math.Round(result.RxAdjRssi.Value);
                         await _nsd.Set(id, a);
                     }
 

@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Serilog;
+using MathNet.Spatial.Euclidean;
 
 namespace ESPresense.Models;
 
@@ -15,6 +16,8 @@ public class DeviceNode
     public int Hits { get; set; }
 
     public double LastDistance { get; set; }
+
+    public double AdjustedDistance(Point2D point) => Math.Pow(10, (RefRssi - Rssi + Node.SectorRxAdjRssiForPoint(point)) / (10.0d * Node.SectorAbsorptionForPoint(point)));
 
     public bool Current => DateTime.UtcNow - LastHit < TimeSpan.FromSeconds(Node?.Config?.Timeout ?? 30);
     public double RefRssi { get; set; }

@@ -31,10 +31,10 @@ public class AbsorptionAvgOptimizer : IOptimizer
             }
             if (pathLossExponents.Count > 0)
             {
-                var absorption = pathLossExponents.Average();
-                if (absorption < _state.Config?.Optimization.AbsorptionMin) continue;
-                if (absorption > _state.Config?.Optimization.AbsorptionMax) continue;
-                results.RxNodes.Add(g.Key.Id, new ProposedValues { Absorption = absorption });
+                //var absorption = pathLossExponents.Average();
+                //if (absorption < _state.Config?.Optimization.AbsorptionMin) continue;
+                //if (absorption > _state.Config?.Optimization.AbsorptionMax) continue;
+                //results.RxNodes.Add(g.Key.Id, new ProposedValues { Absorption = absorption });
             }
         }
 

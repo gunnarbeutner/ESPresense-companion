@@ -14,6 +14,7 @@ namespace ESPresense.Models
             _locator = locator;
             Name = name;
             Config = config;
+            TransitionAttempts = 0;
         }
 
         [JsonIgnore] public Config? Config { get; private set; }
@@ -31,6 +32,7 @@ namespace ESPresense.Models
         public ExitCondition ReasonForExit { get; set; }
         public Floor? Floor { get; set; }
         public DateTime? LastHit { get; set; }
+        public int TransitionAttempts { get; set; }
 
         public bool Locate()
         {

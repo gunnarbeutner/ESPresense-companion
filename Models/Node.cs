@@ -55,6 +55,26 @@ public class Node
         MaxDistance = cn?.MaxDistance ?? 25;
     }
 
+    public double[]? SectorRxAdjRssi { get; set; }
+    public double[]? SectorAbsorption { get; set; }
+
+    public double SectorRxAdjRssiForPoint(Point2D point)
+    {
+        if (SectorRxAdjRssi == null) return 0;
+        var angle = new Vector2D(1, 0).SignedAngleTo(Location.ToPoint2D().VectorTo(point));
+        var sector = (int)Math.Floor(angle.Degrees * SectorRxAdjRssi.Length / 360d);
+        //Console.WriteLine("rx: {0}, tx: {1}, angle: {2}, sector: {3}, rxAdjRssi: {4}", Location.ToPoint2D(), point, angle.Degrees, sector, SectorRxAdjRssi[sector]);
+        return SectorRxAdjRssi[sector];
+    }
+
+    public double SectorAbsorptionForPoint(Point2D point)
+    {
+        if (SectorAbsorption == null) return 3.5;
+        var angle = new Vector2D(1, 0).SignedAngleTo(Location.ToPoint2D().VectorTo(point));
+        var sector = (int)Math.Floor(angle.Degrees * SectorAbsorption.Length / 360d);
+        return SectorAbsorption[sector];
+    }
+
     public Floor[]? Floors { get; private set; }
 
     public ConcurrentDictionary<string, RxNode> RxNodes { get; } = new(comparer: StringComparer.OrdinalIgnoreCase);

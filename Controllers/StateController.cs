@@ -64,11 +64,12 @@ namespace ESPresense.Controllers
                     if (txNs.TxRefRssi is not null) rxM["tx_ref_rssi"] = txNs.TxRefRssi.Value;
                     if (rxNs.RxAdjRssi is not null) rxM["rx_adj_rssi"] = rxNs.RxAdjRssi.Value;
                     if (rxNs.Absorption is not null) rxM["absorption"] = rxNs.Absorption.Value;
+                    var distance = rx.AdjustedDistance(tx.Location.ToPoint2D());
                     rxM["expected"] = rx.Expected;
-                    rxM["actual"] = rx.Distance;
+                    rxM["actual"] = distance;
                     rxM["rssi"] = rx.Rssi;
-                    rxM["err"] = rx.Expected - rx.Distance;
-                    rxM["percent"] = rx.Distance / rx.Expected;
+                    rxM["err"] = rx.Expected - distance;
+                    rxM["percent"] = distance / rx.Expected;
                 }
             }
 

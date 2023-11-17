@@ -19,6 +19,8 @@ public class RxNode
 
     public double LastDistance { get; set; }
 
+    public double AdjustedDistance(Point2D point) => Math.Pow(10, (RefRssi - Rssi + Rx.SectorRxAdjRssiForPoint(point)) / (10.0d * Rx.SectorAbsorptionForPoint(point)));
+
     public bool Current => DateTime.UtcNow - LastHit < TimeSpan.FromSeconds(Tx?.Config?.Timeout ?? 30);
     public double RefRssi { get; set; }
 
