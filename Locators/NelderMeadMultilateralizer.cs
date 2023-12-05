@@ -58,6 +58,9 @@ public class NelderMeadMultilateralizer : ILocate
             {
                 var lowerBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[0].X, _floor.Bounds[0].Y, _floor.Bounds[0].Z, 0.5 });
                 var upperBound = Vector<double>.Build.DenseOfArray(new[] { _floor.Bounds[1].X, _floor.Bounds[1].Y, _floor.Bounds[1].Z, 1.5 });
+                var minDistance = nodes.Min(a => a.Distance!);
+                var maxDistance = nodes.Max(a => a.Distance!);
+                var _sigma = 0.02;
                 var obj = ObjectiveFunction.Value(
                     x =>
                     {
@@ -66,7 +69,7 @@ public class NelderMeadMultilateralizer : ILocate
                             .PointwiseMaximum(0)
                             .L2Norm();
                         return (distanceFromBoundingBox > 0 ? Math.Pow(5, 1 + distanceFromBoundingBox) : 0) + Math.Pow(5 * (1 - x[3]), 2) + nodes
-                            .Select((dn, i) => new { err = Error(x, dn), weight = _state?.Weighting?.Get(i, nodes.Length) ?? 1.0 })
+                            .Select((dn, i) => new { err = Error(x, dn), weight = 1d / Math.Sqrt(_sigma * 2d * Math.PI) * Math.Exp(-(Math.Pow((dn.Distance - minDistance) / (maxDistance - minDistance), 2d) / (2d * Math.Pow(_sigma, 2d)))) })
                             .Average(a => a.weight * Math.Pow(a.err, 2));
                     });
 
