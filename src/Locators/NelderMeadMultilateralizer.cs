@@ -47,6 +47,9 @@ public class NelderMeadMultilateralizer(Device device, Floor floor, State state)
             {
                 var lowerBound = Vector<double>.Build.DenseOfArray(new[] { floor.Bounds[0].X, floor.Bounds[0].Y, floor.Bounds[0].Z, 0.5 });
                 var upperBound = Vector<double>.Build.DenseOfArray(new[] { floor.Bounds[1].X, floor.Bounds[1].Y, floor.Bounds[1].Z, 1.5 });
+                var minDistance = nodes.Min(a => a.Distance!);
+                var maxDistance = nodes.Max(a => a.Distance!);
+                var sigma = 0.05;
                 var obj = ObjectiveFunction.Value(
                     x =>
                     {
@@ -55,7 +58,7 @@ public class NelderMeadMultilateralizer(Device device, Floor floor, State state)
                             .PointwiseMaximum(0)
                             .L2Norm();
                         return (distanceFromBoundingBox > 0 ? Math.Pow(5, 1 + distanceFromBoundingBox) : 0) + Math.Pow(5 * (1 - x[3]), 2) + nodes
-                            .Select((dn, i) => new { err = Error(x, dn), weight = state?.Weighting?.Get(i, nodes.Length) ?? 1.0 })
+                            .Select((dn, i) => new { err = Error(x, dn), weight = 1d / Math.Sqrt(sigma * 2d * Math.PI) * Math.Exp(-(Math.Pow((dn.Distance - minDistance) / (maxDistance - minDistance), 2d) / (2d * Math.Pow(sigma, 2d)))) })
                             .Average(a => a.weight * Math.Pow(a.err, 2));
                     });
 
