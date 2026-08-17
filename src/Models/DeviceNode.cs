@@ -8,6 +8,8 @@ public class DeviceNode
     public double Distance { get; set; }
     public double Rssi { get; set; }
     public double RefRssi { get; set; }
+    public double? Mean { get; set; }
+    public double? CI { get; set; }
     public double? Variance { get; set; }
 
     public DateTime? LastHit { get; set; }
@@ -21,6 +23,8 @@ public class DeviceNode
     {
         Rssi = payload.Rssi;
         RefRssi = payload.RefRssi;
+        Mean = payload.Mean;
+        CI = payload.CI;
         Variance = payload.Variance;
         NewName(payload.Name);
         var moved = Math.Abs(LastDistance - payload.Distance) > 0.25;

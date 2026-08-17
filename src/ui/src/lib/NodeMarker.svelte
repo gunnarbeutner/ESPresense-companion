@@ -22,7 +22,7 @@
 	$: radar = $devices?.find((n) => n.id == radarId);
 	let radarDist: number | undefined;
 	$: radarDist = radar?.nodes[n.id]?.dist;
-	$: v.set(fixRadiusFromHeight(radar?.nodes[n.id]?.var));
+	$: v.set(fixRadiusFromHeight(radar?.nodes[n.id]?.ci));
 	$: r.set(fixRadiusFromHeight(radarDist));
 	let colors: ScaleOrdinal<string, string> = getContext('colors');
 
@@ -65,14 +65,15 @@
 	<ellipse cx={$xScale(n.point[0])} cy={$yScale(n.point[1])} fill="none" stroke={colors(n.id)} rx={Math.abs($xScale(0) - $xScale($r))} ry={Math.abs($yScale(0) - $yScale($r))} stroke-width="2" />
   <ellipse cx={$xScale(n.point[0])} cy={$yScale(n.point[1])} fill={`url(#variance-gradient-${n.id})`} rx={2*Math.abs($xScale(0)- $xScale(($r+$v)))} ry={2*Math.abs($yScale(0) - $yScale($r+$v))} fill-opacity="0.5" />
 	<g>
-		<line x1={$xScale(n.point[0] - errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.var).x)} y1={$yScale(n.point[1])} x2={$xScale(n.point[0] + errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.var).x)} y2={$yScale(n.point[1])} stroke={colors(n.id)} stroke-width="2" />
-		<line x1={$xScale(n.point[0])} y1={$yScale(n.point[1] - errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.var).y)} x2={$xScale(n.point[0])} y2={$yScale(n.point[1] + errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.var).y)} stroke={colors(n.id)} stroke-width="2" />
+		<line x1={$xScale(n.point[0] - errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.ci).x)} y1={$yScale(n.point[1])} x2={$xScale(n.point[0] + errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.ci).x)} y2={$yScale(n.point[1])} stroke={colors(n.id)} stroke-width="2" />
+		<line x1={$xScale(n.point[0])} y1={$yScale(n.point[1] - errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.ci).y)} x2={$xScale(n.point[0])} y2={$yScale(n.point[1] + errorBarLength(radar.nodes[n.id]?.dist, radar.nodes[n.id]?.ci).y)} stroke={colors(n.id)} stroke-width="2" />
 		<text x={$xScale(n.point[0])} y={$yScale(n.point[1]) + 15} fill="white" font-size="10px">
-			{#if radar.nodes[n.id]?.var !== null && radar.nodes[n.id]?.var !== undefined}
-				{radar.nodes[n.id]?.dist.toFixed(2) ?? 'N/A'} ± {radar.nodes[n.id]?.var.toFixed(2)}
-			{:else}
-				{radar.nodes[n.id]?.dist.toFixed(2) ?? 'N/A'}
-			{/if}
-		</text>
+            {radar.nodes[n.id]?.dist.toFixed(2) ?? 'N/A'}
+        </text>
+        {#if radar.nodes[n.id]?.ci !== null && radar.nodes[n.id]?.ci !== undefined}
+            <text x={$xScale(n.point[0])} y={$yScale(n.point[1]) + 30} fill="white" font-size="10px">
+                ({radar.nodes[n.id]?.mean.toFixed(2) ?? 'N/A'} ± {radar.nodes[n.id]?.ci.toFixed(2)})
+            </text>
+        {/if}
 	</g>
 {/if}

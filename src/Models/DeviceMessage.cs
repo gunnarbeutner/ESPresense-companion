@@ -17,6 +17,12 @@ namespace ESPresense.Models
         [JsonProperty("name")]
         public string? Name { get; set; }
 
+        [JsonProperty("mean")]
+        public double? Mean { get; set; }
+
+        [JsonProperty("ci")]
+        public double? CI { get; set; }
+
         [JsonProperty("var")]
         public double? Variance { get; set; }
     }

@@ -12,6 +12,8 @@ public class RxNode
     public double Distance { get; set; }
     public double Rssi { get; set; }
     public double RefRssi { get; set; }
+    public double? Mean { get; set; }
+    public double? CI { get; set; }
     public double? Variance { get; set; }
 
     public DateTime? LastHit { get; set; }
@@ -25,6 +27,8 @@ public class RxNode
 
     public bool ReadMessage(DeviceMessage payload)
     {
+        Mean = payload.Mean;
+        CI = payload.CI;
         Variance = payload.Variance;
         Rssi = payload.Rssi;
         RefRssi = payload.RefRssi;

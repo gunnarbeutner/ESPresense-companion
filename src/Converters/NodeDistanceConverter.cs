@@ -23,7 +23,7 @@ public class NodeDistanceConverter : JsonConverter<ConcurrentDictionary<string, 
         // Creating a dictionary with both dist and var
         var d = distances.Where(a => a.Value.Current).ToDictionary(
             a => a.Key,
-            a => new { dist = a.Value.Distance, var = a.Value.Variance } as object
+            a => new { dist = a.Value.Distance, mean = a.Value.Mean, ci = a.Value.CI, var = a.Value.Variance } as object
         );
 
         // Using the dictionary converter to write this new structure

@@ -11,7 +11,18 @@ public class NelderMeadMultilateralizer(Device device, Floor floor, State state)
 {
     public bool Locate(Scenario scenario)
     {
-        double Error(IList<double> x, DeviceNode dn) => new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location) * x[3] - dn.Distance;
+        double Error(IList<double> x, DeviceNode dn) {
+            var distanceToTestPoint = new Point3D(x[0], x[1], x[2]).DistanceTo(dn.Node!.Location);
+            var err = distanceToTestPoint - dn.Distance;
+            if (err > 0)
+                return err;
+            else
+                return 0.01 * err;
+            //if (distanceToTestPoint > dn.Distance)
+            //    return 1 + distanceToTestPoint - dn.Distance;
+            //else
+            //    return 1 / Math.Sqrt((distanceToTestPoint + 0.01) / dn.Distance);
+        }
 
         var confidence = scenario.Confidence;
 
@@ -58,7 +69,8 @@ public class NelderMeadMultilateralizer(Device device, Floor floor, State state)
                             .PointwiseMaximum(0)
                             .L2Norm();
                         return (distanceFromBoundingBox > 0 ? Math.Pow(5, 1 + distanceFromBoundingBox) : 0) + Math.Pow(5 * (1 - x[3]), 2) + nodes
-                            .Select((dn, i) => new { err = Error(x, dn), weight = 1d / Math.Sqrt(sigma * 2d * Math.PI) * Math.Exp(-(Math.Pow((dn.Distance - minDistance) / (maxDistance - minDistance), 2d) / (2d * Math.Pow(sigma, 2d)))) })
+                            //.Select((dn, i) => new { err = Error(x, dn), weight = 1d / Math.Sqrt(sigma * 2d * Math.PI) * Math.Exp(-(Math.Pow((dn.Distance - minDistance) / (maxDistance - minDistance), 2d) / (2d * Math.Pow(sigma, 2d)))) })
+                            .Select((dn, i) => new { err = Error(x, dn), weight = (maxDistance - minDistance) / (dn.Distance - minDistance + 0.01) })
                             .Average(a => a.weight * Math.Pow(a.err, 2));
                     });
 
